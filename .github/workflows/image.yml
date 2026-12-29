@@ -135,10 +135,11 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           # only the backend Dockerfile declares these ARGs; the frontend ignores
-          # them. GPU PyTorch, and FlashSR's checkpoints baked in like the others.
+          # them. GPU PyTorch; FlashSR's ~3 GB of checkpoints
+          # are left out and downloaded on its first use.
           build-args: |
             USE_GPU=true
-            PREFETCH_FLASHSR=true
+            PREFETCH_FLASHSR=false
           cache-from: ${{ steps.cache.outputs.from }}
           cache-to: ${{ steps.cache.outputs.to }}
       - if: matrix.name == 'backend' && always()

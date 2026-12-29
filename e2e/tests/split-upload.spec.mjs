@@ -12,7 +12,7 @@ import {
 
 test.afterEach(async ({ api }) => cancelInFlight(api));
 
-const SEPARATION_MODELS = ['bs_roformer', 'htdemucs', 'htdemucs_ft', 'htdemucs_6s', 'hdemucs_mmi', 'mdx', 'mdx_extra', 'mdx_q', 'mdx_extra_q', 'SIG'];
+const SEPARATION_MODELS = ['bs_roformer', 'htdemucs', 'stem_fission_small', 'stem_fission_large', 'htdemucs_ft', 'htdemucs_6s', 'hdemucs_mmi', 'mdx', 'mdx_extra', 'mdx_q', 'mdx_extra_q', 'SIG'];
 const uploadedFile = (app, id) => path.join(app.mediaDir, 'media', 'uploads', `${id}.wav`);
 
 test('one file: pick it, Split, it is queued, listed and finishes with four stems', async ({ page, api }) => {

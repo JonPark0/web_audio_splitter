@@ -26,7 +26,7 @@ services:
       context: ./backend
       args:
         USE_GPU: ${USE_GPU:-false}
-        PREFETCH_FLASHSR: ${PREFETCH_FLASHSR:-true}
+        PREFETCH_FLASHSR: ${PREFETCH_FLASHSR:-false}
     ports:
       # The UI reaches the API through the frontend's /api proxy, so the backend
       # only listens on this machine. BACKEND_BIND=0.0.0.0 opens it to the LAN.
@@ -37,6 +37,7 @@ services:
     environment:
       - USE_GPU=${USE_GPU:-false}
       - DEMUCS_SHIFTS=${DEMUCS_SHIFTS:-0}
+      - STEM_FISSION_QUALITY=${STEM_FISSION_QUALITY:-medium}
       - AUDIOSR_DDIM_STEPS=${AUDIOSR_DDIM_STEPS:-50}
       - AUDIOSR_GUIDANCE_SCALE=${AUDIOSR_GUIDANCE_SCALE:-3.5}
       - AUDIOSR_MODEL_NAME=${AUDIOSR_MODEL_NAME:-basic}
