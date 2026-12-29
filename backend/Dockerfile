@@ -21,14 +21,14 @@ ARG USE_GPU=false
 # Install PyTorch based on USE_GPU
 # If false, install CPU-only version to save space
 # If true, install standard version (includes CUDA)
-# >=2.11 is what stem-fission (requirements.txt) needs: an older torch left in
-# a cached layer would be installed a second time by the requirements step.
+# Pinned: torch 2.16 removed torch.jit.script, which audiosr needs at import,
+# and stem-fission needs >= 2.11. Re-check both when bumping.
 RUN if [ "$USE_GPU" = "false" ]; then \
         echo "Installing CPU-only PyTorch..." && \
-        pip install --no-cache-dir "torch>=2.11" "torchaudio>=2.11" --index-url https://download.pytorch.org/whl/cpu; \
+        pip install --no-cache-dir torch==2.15.0 torchaudio==2.11.1 --index-url https://download.pytorch.org/whl/cpu; \
     else \
         echo "Installing GPU-enabled PyTorch..." && \
-        pip install --no-cache-dir "torch>=2.11" "torchaudio>=2.11"; \
+        pip install --no-cache-dir torch==2.15.0 torchaudio==2.11.1; \
     fi
 
 # Copied after the torch step so editing requirements.txt doesn't force a
