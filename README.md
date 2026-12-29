@@ -145,7 +145,7 @@ A few models came up in research (via Gemini and independently) that looked prom
 - **pedalboard (Rubber Band)** - Time-stretch / pitch-shift for BPM sync
 
 ### Frontend
-- **React 18** - UI framework
+- **React 19** - UI framework
 - **Vite** - Fast build tool and dev server
 - **Tailwind CSS** - Utility-first styling / design system
 - **Palnarium design system** - Monochrome tokens (ink/muted/paper/line/wash), Exo 2 + Pretendard (Hangul) at one weight, bare-text controls

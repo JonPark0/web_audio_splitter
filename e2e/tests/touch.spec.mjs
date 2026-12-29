@@ -211,7 +211,7 @@ test.describe('library', () => {
     const vw = page.viewportSize().width;
     const t = await touch(page);
     await t.swipe({ x: vw / 2, y: Math.max(40, top - 40) }, { x: vw / 2, y: 10 });
-    await t.swipe({ x: vw / 2, y: 60 }, { x: vw / 2, y: Math.max(80, top - 20) });
+    await t.swipe({ x: vw / 2, y: 60 }, { x: vw / 2, y: Math.max(80, top - 20) }, { restMs: 200 });
     await page.waitForTimeout(300); // would have scrolled by now
     expect(await scrollY(page)).toBe(y0);
     await page.touchscreen.tap(vw / 2, Math.max(30, top - 30));

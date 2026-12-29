@@ -65,6 +65,9 @@ test.describe('header and routing', () => {
     await page.goto(`/#/split/job/${done}`);
     await expect(jobHeading(page, `${u}-done.wav`)).toBeVisible();
     await expect(page).toHaveTitle(`${u}-done — Audio Splitter`);
+    // The stems and waveforms are still loading: WebKit reports requests cut
+    // off by a reload as "access control" page errors.
+    await page.waitForLoadState('networkidle');
     await page.reload();
     await expect(jobHeading(page, `${u}-done.wav`)).toBeVisible();
 
