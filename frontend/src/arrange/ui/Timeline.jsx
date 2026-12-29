@@ -295,13 +295,18 @@ export default forwardRef(function Timeline(
         pinch = g.owner ? null : { d0: dist(e.touches) || 1, z0: live.current.pxPerBeat };
       }
     };
+    // Once a scroll has started its touchmoves can't be cancelled; trying to
+    // only makes Chromium log an error.
+    const holdScroll = (e) => {
+      if (e.cancelable) e.preventDefault();
+    };
     const onTouchMove = (e) => {
       if (e.touches.length >= 2 && pinch) {
-        e.preventDefault();
+        holdScroll(e);
         const mid = (e.touches[0].clientX + e.touches[1].clientX) / 2;
         zoomAround(pinch.z0 * (dist(e.touches) / pinch.d0), mid);
       } else if (g.owner) {
-        e.preventDefault();
+        holdScroll(e);
       }
     };
     const onTouchEnd = (e) => {
