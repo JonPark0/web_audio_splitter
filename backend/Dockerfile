@@ -33,8 +33,12 @@ RUN if [ "$USE_GPU" = "false" ]; then \
 # multi-GB torch re-download.
 COPY requirements.txt .
 
-# Install remaining dependencies (demucs will use the pre-installed torch)
-RUN pip install --no-cache-dir -r requirements.txt
+# Install remaining dependencies (demucs will use the pre-installed torch).
+# audiosr declares gradio but never imports it: dropping it (in the same layer)
+# removes a web stack with known vulnerabilities, and its pillow<11 cap.
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y gradio gradio-client orjson \
+    && pip install --no-cache-dir "pillow>=12.3"
 
 # --- Vendor Apollo (JusperLee/Apollo) for the recovery stage ---
 # Not published as a pip package; look2hear/ (its model framework) is
