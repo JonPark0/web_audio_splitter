@@ -1,5 +1,7 @@
-# Keeps the workflows' commit-pinned actions current: Dependabot raises the SHA
-# and the `# vX.Y.Z` comment next to it together.
+# Keeps the workflows' commit-pinned actions current (Dependabot raises the SHA
+# and the `# vX.Y.Z` comment next to it together), and the npm and pip
+# dependencies. Minor and patch updates come as one pull request per group;
+# each major update comes on its own, since it may need code changes.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,3 +13,31 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  - package-ecosystem: npm
+    directories: [/frontend, /e2e, /scripts/smoke]
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  # Not covered: torch/torchaudio (pinned in backend/Dockerfile) and
+  # e2e/requirements.txt, whose pins mirror what the backend image resolves.
+  # CI only builds the image: run the affected model before merging.
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    groups:
+      pip:
+        update-types: [minor, patch]
+    ignore:
+      # Newer wheels crash on AVX2-only CPUs (see requirements-app.txt).
+      # Security updates still come through.
+      - dependency-name: pedalboard
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]

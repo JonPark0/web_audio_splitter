@@ -26,11 +26,11 @@ audiosr==0.0.7
 # `import look2hear.models` pulls them in at import time, not just for
 # training; training/eval-only deps (torchmetrics, fast-bss-eval,
 # torch-mir-eval, visqol) are intentionally omitted to keep the image lean:
-# Pinned to the versions in Apollo's own look2hear.yml conda env to reduce
-# the odds of a newer pytorch-lightning/omegaconf/hydra-core breaking an
-# import written against these — un-pin only after re-verifying the build.
-pytorch-lightning==2.2.1
+# Pinned so a newer release can't break an import. pytorch-lightning and
+# hydra-core are newer than Apollo's own look2hear.yml (2.2.1 / 1.3.2) for
+# their security fixes; re-run apollo_infer.py when bumping them.
+pytorch-lightning==2.6.6
 omegaconf==2.3.0
-hydra-core==1.3.2
+hydra-core==1.3.6
 librosa
 huggingface_hub==0.24.6
