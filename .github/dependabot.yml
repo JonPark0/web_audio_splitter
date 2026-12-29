@@ -1,7 +1,8 @@
 # Keeps the workflows' commit-pinned actions current (Dependabot raises the SHA
 # and the `# vX.Y.Z` comment next to it together), and the npm and pip
 # dependencies. Minor and patch updates come as one pull request per group;
-# each major update comes on its own, since it may need code changes.
+# each major update comes on its own (React's packages together), since it may
+# need code changes.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -21,8 +22,16 @@ updates:
       day: monday
       timezone: Asia/Seoul
     groups:
+      # First match wins. These peer-depend on each other's exact major, so
+      # they only install when raised together.
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
       npm:
         update-types: [minor, patch]
+    ignore:
+      # Tailwind 4 moves the PostCSS plugin and the config: a manual migration.
+      - dependency-name: tailwindcss
+        update-types: [version-update:semver-major]
 
   # Not covered: torch/torchaudio (pinned in backend/Dockerfile) and
   # e2e/requirements.txt, whose pins mirror what the backend image resolves.
@@ -37,7 +46,14 @@ updates:
       pip:
         update-types: [minor, patch]
     ignore:
+      # The ignores below only stop version updates; security updates still
+      # come through.
+      # transformers 4.30.2 (pinned by audiosr) needs huggingface-hub < 1.0.
+      - dependency-name: huggingface-hub
+        update-types: [version-update:semver-major]
+      # hydra-core 1.3 needs omegaconf < 2.4.
+      - dependency-name: omegaconf
+        update-types: [version-update:semver-major, version-update:semver-minor]
       # Newer wheels crash on AVX2-only CPUs (see requirements-app.txt).
-      # Security updates still come through.
       - dependency-name: pedalboard
         update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
