@@ -145,7 +145,7 @@ docker compose -f docker-compose.cpu.yml up --build
 - **pedalboard (Rubber Band)** - BPM Sync용 time-stretch / 피치 시프트
 
 ### 프론트엔드
-- **React 18** - UI 프레임워크
+- **React 19** - UI 프레임워크
 - **Vite** - 빠른 빌드 도구 및 개발 서버
 - **Tailwind CSS** - 유틸리티 기반 스타일링 / 디자인 시스템
 - **Palnarium 디자인 시스템** - 흑백 토큰(ink/muted/paper/line/wash), Exo 2 + Pretendard(한글) 단일 굵기, 텍스트만으로 된 컨트롤
