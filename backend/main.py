@@ -25,7 +25,7 @@ import samples
 import uploads
 from restore import restore_stems, RestoreError, SUPPORTED_MODELS, DEFAULT_MODEL
 from separate import (
-    separate_audio, SeparationError, DERIVED_STEMS, DEMUCS_MODELS, BS_ROFORMER_MODEL, describe_failure,
+    separate_audio, SeparationError, DERIVED_STEMS, SEPARATION_MODELS, describe_failure,
 )
 from songs import ensure_song_analysis, song_analysis_or_start
 from storage import (
@@ -37,7 +37,6 @@ from task_store import (
     list_queued_tasks, list_tasks, list_tasks_older_than, update_task,
 )
 
-SEPARATION_MODELS = DEMUCS_MODELS | {BS_ROFORMER_MODEL}
 # Opt-in cleanup: jobs older than this many days have their uploaded audio,
 # stems and spectrograms deleted (library samples are copies and survive).
 # 0 / unset = keep everything.
@@ -168,9 +167,9 @@ def _process_audio(task_id: str, file_path: Path, model: str, recover: bool, rec
     shifts = int(os.getenv("DEMUCS_SHIFTS", 0))
 
     try:
-        # Separation (Demucs family or BS-Roformer — see separate.py).
+        # Separation (Demucs family, BS-Roformer or Stem Fission — see separate.py).
         # Demucs auto-uses GPU if available and PyTorch is configured;
-        # BS-Roformer auto-detects CUDA the same way.
+        # BS-Roformer and Stem Fission auto-detect CUDA the same way.
         try:
             separate_audio(file_path, OUTPUT_DIR, model, shifts, recovery_device())
         except SeparationError as e:

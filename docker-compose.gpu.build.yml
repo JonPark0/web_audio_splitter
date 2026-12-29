@@ -9,7 +9,7 @@ services:
       context: ./backend
       args:
         USE_GPU: "true"
-        PREFETCH_FLASHSR: ${PREFETCH_FLASHSR:-true}
+        PREFETCH_FLASHSR: ${PREFETCH_FLASHSR:-false}
     # Local tag, so a source build never takes the name of a pulled image
     image: web_audio_splitter-backend:local
 

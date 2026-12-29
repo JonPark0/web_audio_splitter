@@ -10,8 +10,8 @@ backend** (FastAPI + PostgreSQL), on desktop, tablet and phone profiles
 - Real: the backend and its database, uploads (incl. resumable chunks),
   job queue, peaks, onsets, BPM/key analysis, sample cutting/import/export,
   time-stretch renders, projects, every browser API the UI uses.
-- Stand-ins: separation. `bin/demucs` and `bin/bs-roformer-infer` write
-  filtered copies of the input as stems, so no model weights are needed.
+- Stand-ins: separation. `bin/demucs`, `bin/bs-roformer-infer` and
+  `bin/stem-fission` write filtered copies of the input as stems, so no model weights are needed.
   A test can slow them down or make them fail through the app fixture
   (`app.setSeparationDelay(seconds)`, `app.setSeparationFails(true)`).
 - Not covered: the recovery models (Apollo/AudioSR/FlashSR), YouTube

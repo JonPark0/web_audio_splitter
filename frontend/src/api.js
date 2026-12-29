@@ -5,12 +5,14 @@ const API_BASE = '/api';
 export const RECOVERY_MODELS = [
   { value: 'apollo', label: 'Apollo', hint: 'Fast, CPU-friendly. Best for restoring lossy/compressed sources.' },
   { value: 'audiosr', label: 'AudioSR', hint: 'Full any→48kHz super-resolution. Much slower; GPU recommended.' },
-  { value: 'flashsr', label: 'FlashSR', hint: 'Fastest (single-step). Unproven on music specifically, no stated license.' },
+  { value: 'flashsr', label: 'FlashSR', hint: 'Fastest (single-step). Downloads ~3 GB on first use. Unproven on music specifically, no stated license.' },
 ];
 
 // `hint`: one line for pickers; `recommended`: listed first, in its own group.
 export const SEPARATION_MODELS = [
   { value: 'htdemucs', label: 'htdemucs (Default)', hint: '4 stems (vocals, drums, bass, other) · fast', recommended: true },
+  { value: 'stem_fission_small', label: 'Stem Fission Small', hint: '4 stems · 4 GB VRAM · downloads 1.8 GB on first use' },
+  { value: 'stem_fission_large', label: 'Stem Fission Large (slow)', hint: '4 stems · highest quality Stem Fission, 7 GB VRAM · downloads 4.1 GB on first use' },
   { value: 'htdemucs_ft', label: 'htdemucs_ft (Fine-tuned)', hint: '4 stems · a little cleaner than htdemucs, about 4× slower' },
   { value: 'htdemucs_6s', label: 'htdemucs_6s (6 stems)', hint: '6 stems (adds guitar, piano) · piano is weak' },
   { value: 'hdemucs_mmi', label: 'hdemucs_mmi', hint: '4 stems · Hybrid Demucs v3' },
