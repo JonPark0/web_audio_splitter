@@ -64,8 +64,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 function startFrontend(port, backendPort) {
   const server = http.createServer((req, res) => {
     if (req.url.startsWith('/api/') || req.url === '/api') {
+      // agent: false = a connection per request, like nginx in the image. A
+      // kept-alive one can be reused just as uvicorn closes it (5 s idle),
+      // which came out as an empty 502.
       const upstream = http.request(
-        { host: '127.0.0.1', port: backendPort, method: req.method, path: req.url.slice(4) || '/', headers: { ...req.headers, host: `127.0.0.1:${backendPort}` } },
+        { agent: false, host: '127.0.0.1', port: backendPort, method: req.method, path: req.url.slice(4) || '/', headers: { ...req.headers, host: `127.0.0.1:${backendPort}` } },
         (up) => {
           res.writeHead(up.statusCode, up.headers);
           up.pipe(res);

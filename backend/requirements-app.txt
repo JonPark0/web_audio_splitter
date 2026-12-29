@@ -3,8 +3,8 @@
 # requirements.txt.
 
 # --- Database (PostgreSQL) ---
-sqlalchemy>=2.0,<2.1
-psycopg[binary]>=3.2,<4
+sqlalchemy>=2.1.10,<2.2
+psycopg[binary]>=3.3.11,<4
 alembic>=1.20.1,<2
 
 # --- Arrangement: time-stretch / pitch-shift (Rubber Band bindings) ---

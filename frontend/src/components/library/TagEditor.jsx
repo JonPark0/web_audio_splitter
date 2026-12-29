@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { FiX } from 'react-icons/fi';
 import { isComposing } from '../../keys';
 import { COARSE, TOUCH_TEXT } from './ui';
@@ -48,12 +48,16 @@ export default function TagEditor({ sample, onPatch, allTags = [] }) {
       .then(() => onPatch({ tags: next }))
       .finally(() => {
         q.count -= 1;
-        if (!q.count) {
-          q.tags = null;
-          setPending(null); // the server's list (or the old one, if it failed)
-        }
+        if (!q.count) setPending(null); // the server's list (or the old one, if it failed)
       });
   };
+
+  // The queue's tags stand until the list above has rendered: a tag added
+  // between the response and that render was built on the old sample.tags,
+  // and its save dropped the tag just written.
+  useLayoutEffect(() => {
+    if (!pending && !queueRef.current.count) queueRef.current.tags = null;
+  }, [pending]);
 
   const addFrom = (text) => {
     // Commas split so a pasted "drums, loop" becomes two tags.

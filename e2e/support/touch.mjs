@@ -49,9 +49,15 @@ export async function touch(page) {
       if (to) await path([p], [to], steps, moveMs);
       await send('touchEnd', []);
     },
-    async swipe(from, to, { ms = 250, steps = 12 } = {}) {
+    /**
+     * `restMs`: hold still before lifting, so no fling follows. While one
+     * runs (even on a page that can't scroll) Chromium takes the next tap
+     * as stopping it, and sends no click.
+     */
+    async swipe(from, to, { ms = 250, steps = 12, restMs = 0 } = {}) {
       await send('touchStart', [from]);
       await path([from], [to], steps, ms);
+      if (restMs) await sleep(restMs);
       await send('touchEnd', []);
     },
     /** Two fingers around `center`, from `startGap` to `endGap` px apart. */

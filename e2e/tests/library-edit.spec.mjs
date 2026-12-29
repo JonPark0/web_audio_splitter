@@ -295,6 +295,32 @@ test.describe('editing', () => {
     await ed.close();
   });
 
+  test('tags: one added after a save returns, before the list re-renders, keeps the saved one', async ({ page, api, lib }) => {
+    // React schedules its renders through a MessageChannel: hold those back
+    // on demand, to widen the gap between the response and the re-render.
+    await page.addInitScript(() => {
+      const post = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function postMessage(...args) {
+        if (window.holdRenders) setTimeout(() => post.apply(this, args), 1500);
+        else post.apply(this, args);
+      };
+    });
+    const { samples, ui } = await setup(page, api, lib, [{ name: 'Tag race', tags: ['base'] }]);
+    const [s] = samples;
+    const ed = await openInspector(page, ui, s);
+    const field = ed.scope.locator(`input[aria-label="Add tag to ${s.name}"]`);
+    await press(field, ui);
+    await page.evaluate(() => { window.holdRenders = true; });
+    const saved = page.waitForResponse((r) => r.request().method() === 'PATCH');
+    await page.keyboard.insertText('alpha,');
+    await (await saved).finished();
+    await page.waitForTimeout(300); // the page has handled it, but not rendered
+    await page.keyboard.insertText('beta,');
+    await expect.poll(async () => (await api.get(`/samples/${s.id}`)).tags).toEqual(expect.arrayContaining(['base', 'alpha', 'beta']));
+    await page.evaluate(() => { window.holdRenders = false; });
+    await ed.close();
+  });
+
   test('BPM: ×2, ÷2, typed with a decimal comma, out of range ignored, Reset', async ({ page, api, lib }) => {
     const { samples, ui } = await setup(page, api, lib, [{ name: 'Tempo', track: 'bass.wav', start: 2, len: 4 }]);
     const [s] = samples;
