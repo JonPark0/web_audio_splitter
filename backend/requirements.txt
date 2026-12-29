@@ -10,6 +10,10 @@ yt-dlp
 # BS-Roformer: pip-installable CLI with automatic checkpoint download/cache,
 # no vendoring needed (unlike Apollo/FlashSR below).
 bs-roformer-infer
+# Stem Fission: not on PyPI; pinned to a commit (tarball, no git history).
+# Needs torch/torchaudio >= 2.11 (pinned in the Dockerfile's torch step). Weights
+# are downloaded on first use, not baked into the image.
+stem-fission @ https://github.com/facebookresearch/stem-fission/archive/68b464ecb92f6d6b60747e52a46279b77e401db5.tar.gz
 
 # --- Recovery stage (frequency restoration) ---
 # AudioSR: used via its Python API from backend/audiosr_infer.py (subprocess)

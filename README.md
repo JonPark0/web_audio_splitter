@@ -7,7 +7,7 @@ A web application to separate audio files into individual tracks (Vocals, Drums,
 ## Features
 - **Easy Upload:** Drop or pick one or several audio (or video) files anywhere on the page — with byte progress and Cancel — or paste a YouTube URL (split automatically after the download, or review it first).
 - **Job Queue:** Jobs run one at a time (two separations on one GPU tend to run out of memory) and the Split page lists them live: queue position, stage, elapsed/remaining time, search, status filter, Cancel, Retry and Delete. Every place in the app has its own URL, so refresh, Back and bookmarks keep it.
-- **AI Powered Separation:** Uses Meta's `htdemucs` model (and several alternatives, including BS-Roformer) for high-quality separation.
+- **AI Powered Separation:** Uses Meta's `htdemucs` model (and several alternatives, including BS-Roformer and Stem Fission) for high-quality separation.
 - **Split & Recover:** Opt-in per job — after separation, each stem can be run through a restoration model:
   - **Apollo** — band-sequence restoration purpose-built for lossy/compressed music. Fast enough for CPU.
   - **AudioSR** — general any→48kHz super-resolution. More powerful, diffusion-based, GPU recommended, but slow (~15-35s/stem on a 15s clip plus ~30s model load per job, measured on an RTX 4070 SUPER at default settings).
@@ -62,7 +62,7 @@ POSTGRES_DB=splitter
 Open your terminal in the project folder and run the appropriate compose file for your environment:
 
 **GPU (NVIDIA, recommended):**
-Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) installed on your host. The images are built by GitHub Actions and published to GHCR (`ghcr.io/jonpark0/web_audio_splitter-backend` with GPU PyTorch and the Apollo, FlashSR and BS-Roformer checkpoints baked in, and `ghcr.io/jonpark0/web_audio_splitter-frontend`), so nothing is built on your machine:
+Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) installed on your host. The images are built by GitHub Actions and published to GHCR (`ghcr.io/jonpark0/web_audio_splitter-backend` with GPU PyTorch and the Apollo and BS-Roformer checkpoints baked in; other models download theirs on first use, and `ghcr.io/jonpark0/web_audio_splitter-frontend`), so nothing is built on your machine:
 ```bash
 docker compose -f docker-compose.gpu.yml pull
 docker compose -f docker-compose.gpu.yml up -d
@@ -97,6 +97,15 @@ docker compose -f docker-compose.cpu.yml up --build
 
 Alongside the full Demucs family, **BS-Roformer** ([openmirlab/bs-roformer-infer](https://github.com/openmirlab/bs-roformer-infer)) is available as a higher-quality alternative — it benchmarks meaningfully better than htdemucs (~11.99 dB SDR vs. ~9.00 dB) and won the Sound Demixing Challenge 2023. It produces the same 6-stem set as `htdemucs_6s` (vocals/drums/bass/guitar/piano/other), plus a bonus `*_instrumental.wav`.
 
+**Stem Fission** ([facebookresearch/stem-fission](https://github.com/facebookresearch/stem-fission)) is Meta's 4-stem model (vocals/drums/bass/other), offered in two sizes. Its weights are not part of the image: they are downloaded on first use into the `demucs_cache` volume, so the first job takes longer.
+
+| Model | Download | VRAM (upstream figures) | Notes |
+|-------|----------|------|-------|
+| **Stem Fission Small** | 1.8 GB | 4 GB | About 40x faster than Large, according to its authors |
+| **Stem Fission Large** | 4.1 GB | 7 GB | Highest quality; slow, GPU recommended |
+
+`STEM_FISSION_QUALITY` (`medium` by default, `high`, `highest`) trades speed for quality: for Large, `high` is about 3x and `highest` about 6x the work of `medium`.
+
 ## Recovery Models
 
 There is no single production-ready model that both separates *and* restores audio — this app runs a two-stage pipeline: a separation model splits the stems, then (if enabled) a restoration model recovers frequency detail per stem.
@@ -124,6 +133,7 @@ A few models came up in research (via Gemini and independently) that looked prom
 - **FastAPI** - Modern web framework for building APIs
 - **Demucs** - Meta's state-of-the-art music source separation AI model
 - **BS-Roformer** - Alternative separation model, higher SDR than Demucs
+- **Stem Fission** - Meta's 4-stem separation model (Small / Large)
 - **Apollo** - Band-sequence audio restoration for lossy/compressed music
 - **AudioSR** - Versatile any→48kHz audio super-resolution
 - **FlashSR** - Single-step distilled any→48kHz audio super-resolution
@@ -152,7 +162,7 @@ A few models came up in research (via Gemini and independently) that looked prom
 web_audio_splitter/
 ├── backend/
 │   ├── main.py              # FastAPI application entry point (pipeline + endpoints)
-│   ├── separate.py          # Separation dispatch (Demucs family / BS-Roformer)
+│   ├── separate.py          # Separation dispatch (Demucs family / BS-Roformer / Stem Fission)
 │   ├── restore.py           # Recovery dispatch (Apollo / AudioSR / FlashSR)
 │   ├── apollo_infer.py      # Standalone Apollo inference wrapper (chunked, CPU/GPU)
 │   ├── flashsr_infer.py     # Standalone FlashSR inference wrapper (chunked, CPU/GPU)
@@ -243,7 +253,7 @@ To enable GPU acceleration:
 
 **Issue: the backend build fails downloading a checkpoint with `Read timed out` / `Max retries exceeded` (e.g. `hf_hub_download(... 'FlashSR_weights' ...)`)**
 - Cause: a slow or stalling connection to Hugging Face's CDN. The build now allows 120 s per read (`HF_HUB_DOWNLOAD_TIMEOUT`) and retries each checkpoint prefetch up to 5 times, resuming the partial file, so running the build again usually gets through; layers that already finished stay cached.
-- If FlashSR's files still won't come through, build with `PREFETCH_FLASHSR=false` in `.env` (or `--build-arg PREFETCH_FLASHSR=false`): FlashSR is opt-in and downloads them on its first use instead.
+- FlashSR's files (~3 GB) are not part of the image by default: they are downloaded on its first use. To bake them in (e.g. for an offline server), build with `PREFETCH_FLASHSR=true` in `.env` (or `--build-arg PREFETCH_FLASHSR=true`).
 
 **Issue: recovery hangs for minutes then fails with a Hugging Face 401/429/"cannot find the requested files in the local cache" error**
 - Cause: the `demucs_cache` Docker volume (mounted at `/root/.cache`, holding Apollo/AudioSR/FlashSR/BS-Roformer's downloaded checkpoints) is a **named volume** — Docker only seeds it from the image once, the first time it's created. If that volume already existed from before a model was added to the image (e.g. you built or pulled once, then updated to an image with a new model), the container keeps using the old, incomplete volume instead of the new image's baked-in cache, and falls back to a slow/rate-limited runtime download instead of using the pre-warmed one.
@@ -292,6 +302,7 @@ npm run dev
 | `BACKEND_BIND` | `127.0.0.1` | Host address of the backend port 8000 (the UI goes through the frontend's `/api` proxy) |
 | `FRONTEND_MODE` | `prod` | Frontend stage for local builds: `prod` = nginx + static build, `dev` = Vite dev server |
 | `DEMUCS_SHIFTS` | `0` | Number of random shifts for separation quality |
+| `STEM_FISSION_QUALITY` | `medium` | Stem Fission quality/speed: `medium`, `high` or `highest` |
 | `AUDIOSR_DDIM_STEPS` | `50` | AudioSR sampling steps (higher = slower, generally better) |
 | `AUDIOSR_GUIDANCE_SCALE` | `3.5` | AudioSR guidance scale |
 | `AUDIOSR_MODEL_NAME` | `basic` | AudioSR model variant: `basic` (music/general) or `speech` |
@@ -344,6 +355,7 @@ npm run dev
 ### Open Source Libraries
 - [Meta Demucs](https://github.com/facebookresearch/demucs) - Music source separation AI model
 - [BS-Roformer](https://github.com/openmirlab/bs-roformer-infer) - Alternative separation model, higher SDR
+- [Stem Fission](https://github.com/facebookresearch/stem-fission) - Meta's 4-stem separation model
 - [Apollo](https://github.com/JusperLee/Apollo) - Band-sequence audio restoration
 - [AudioSR](https://github.com/haoheliu/versatile_audio_super_resolution) - Versatile audio super-resolution
 - [FlashSR](https://github.com/jakeoneijk/FlashSR_Inference) - Single-step distilled audio super-resolution (no stated license — see note above)
@@ -356,7 +368,7 @@ npm run dev
 
 ## License
 This project is for educational and personal use. Please respect the licenses of the underlying technologies:
-- Demucs and BS-Roformer (`bs-roformer-infer`) are released under the MIT license
+- Demucs, BS-Roformer (`bs-roformer-infer`) and Stem Fission (code and weights) are released under the MIT license
 - FlashSR has **no stated license** — verify acceptable use yourself before relying on it beyond experimentation
 - Commercial use of separated audio may require permission from original copyright holders
 - pedalboard is GPLv3 (it bundles the GPL Rubber Band library) — keep that in mind before distributing this project

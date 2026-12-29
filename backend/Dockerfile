@@ -21,12 +21,14 @@ ARG USE_GPU=false
 # Install PyTorch based on USE_GPU
 # If false, install CPU-only version to save space
 # If true, install standard version (includes CUDA)
+# Pinned: torch 2.16 removed torch.jit.script, which audiosr needs at import,
+# and stem-fission needs >= 2.11. Re-check both when bumping.
 RUN if [ "$USE_GPU" = "false" ]; then \
         echo "Installing CPU-only PyTorch..." && \
-        pip install --no-cache-dir torch torchaudio --index-url https://download.pytorch.org/whl/cpu; \
+        pip install --no-cache-dir torch==2.15.0 torchaudio==2.11.1 --index-url https://download.pytorch.org/whl/cpu; \
     else \
         echo "Installing GPU-enabled PyTorch..." && \
-        pip install --no-cache-dir torch torchaudio; \
+        pip install --no-cache-dir torch==2.15.0 torchaudio==2.11.1; \
     fi
 
 # Copied after the torch step so editing requirements.txt doesn't force a
@@ -123,15 +125,14 @@ RUN git init -q /app/flashsr \
 ENV PYTHONPATH="/app/flashsr:${PYTHONPATH}"
 ENV FLASHSR_REPO_ID=jakeoneijk/FlashSR_weights
 
-# Prefetch FlashSR's three checkpoint files at build time, same rationale as
-# the Apollo checkpoint warm-up above.
+# FlashSR's three checkpoint files (~3 GB, by far the largest) are not baked in
+# by default: FlashSR is opt-in, and flashsr_infer.py downloads them on its
+# first use into the demucs_cache volume. --build-arg PREFETCH_FLASHSR=true (or
+# PREFETCH_FLASHSR=true in .env) bakes them in, e.g. for an offline server.
 # NOTE: FlashSR_weights is a HF *dataset* repo (huggingface.co/datasets/...),
 # not a model repo — confirmed by an actual build failing with a 401
 # "Repository Not Found" until repo_type="dataset" was added here.
-# --build-arg PREFETCH_FLASHSR=false (or PREFETCH_FLASHSR=false in .env) skips
-# it for a link that can't fetch them at build time: FlashSR is opt-in, and
-# flashsr_infer.py downloads the same files on its first use.
-ARG PREFETCH_FLASHSR=true
+ARG PREFETCH_FLASHSR=false
 RUN if [ "$PREFETCH_FLASHSR" = "true" ]; then \
         retry 5 python -c "\
 from huggingface_hub import hf_hub_download; \

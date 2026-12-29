@@ -39,6 +39,7 @@ services:
       # affects docker-compose.cpu.yml).
       - USE_GPU=true
       - DEMUCS_SHIFTS=${DEMUCS_SHIFTS:-0}
+      - STEM_FISSION_QUALITY=${STEM_FISSION_QUALITY:-medium}
       - AUDIOSR_DDIM_STEPS=${AUDIOSR_DDIM_STEPS:-50}
       - AUDIOSR_GUIDANCE_SCALE=${AUDIOSR_GUIDANCE_SCALE:-3.5}
       - AUDIOSR_MODEL_NAME=${AUDIOSR_MODEL_NAME:-basic}

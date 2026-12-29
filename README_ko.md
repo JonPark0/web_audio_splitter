@@ -7,7 +7,7 @@ Meta Demucs AI 모델을 사용하여 오디오 파일을 개별 트랙(보컬, 
 ## 주요 기능
 - **간편한 업로드:** 오디오(또는 영상) 파일 여러 개를 페이지 어디에든 끌어다 놓거나 선택합니다. 업로드 진행률과 취소를 지원하고, YouTube URL은 다운로드 후 바로 분리하거나 먼저 확인할 수 있습니다.
 - **작업 대기열:** 작업은 한 번에 하나씩 실행되고(GPU 하나에서 두 개를 동시에 돌리면 메모리가 부족해지기 쉬움), Split 화면에 실시간으로 표시됩니다. 대기 순서, 단계, 경과/남은 시간, 검색, 상태 필터, 취소·재실행·삭제를 지원합니다. 앱의 모든 화면에 고유 URL이 있어 새로고침·뒤로 가기·북마크에도 위치가 유지됩니다.
-- **AI 기반 분리:** Meta의 `htdemucs` 모델(BS-Roformer를 포함한 여러 대안 모델)을 사용한 고품질 분리
+- **AI 기반 분리:** Meta의 `htdemucs` 모델(BS-Roformer, Stem Fission을 포함한 여러 대안 모델)을 사용한 고품질 분리
 - **분리 & 복원:** 작업별로 선택 가능 — 분리 후 각 스템을 복원 모델로 추가 처리:
   - **Apollo** — 손실/압축 음악 복원에 특화된 band-sequence 모델. CPU에서도 충분히 빠름
   - **AudioSR** — 범용 any→48kHz 초고해상도 모델. 더 강력하지만 diffusion 기반으로 느림(RTX 4070 SUPER, 기본 설정, 15초 클립 기준 스템당 약 15-35초 + 작업당 모델 로딩 약 30초)
@@ -62,7 +62,7 @@ POSTGRES_DB=splitter
 프로젝트 폴더에서 터미널을 열고 환경에 맞는 compose 파일을 실행하세요:
 
 **GPU (NVIDIA, 권장):**
-호스트에 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) 설치가 필요합니다. 이미지는 GitHub Actions가 빌드해 GHCR에 올려 둡니다 (`ghcr.io/jonpark0/web_audio_splitter-backend`: GPU PyTorch와 Apollo·FlashSR·BS-Roformer 체크포인트 포함, `ghcr.io/jonpark0/web_audio_splitter-frontend`). 따라서 내 컴퓨터에서 빌드하지 않습니다:
+호스트에 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) 설치가 필요합니다. 이미지는 GitHub Actions가 빌드해 GHCR에 올려 둡니다 (`ghcr.io/jonpark0/web_audio_splitter-backend`: GPU PyTorch와 Apollo·BS-Roformer 체크포인트 포함, 나머지 모델은 처음 쓸 때 다운로드, `ghcr.io/jonpark0/web_audio_splitter-frontend`). 따라서 내 컴퓨터에서 빌드하지 않습니다:
 ```bash
 docker compose -f docker-compose.gpu.yml pull
 docker compose -f docker-compose.gpu.yml up -d
@@ -97,6 +97,15 @@ docker compose -f docker-compose.cpu.yml up --build
 
 전체 Demucs 계열 외에도 **BS-Roformer** ([openmirlab/bs-roformer-infer](https://github.com/openmirlab/bs-roformer-infer))를 더 높은 품질의 대안으로 선택할 수 있습니다 — htdemucs보다 의미 있게 높은 SDR(약 11.99 dB vs 약 9.00 dB)을 기록했으며 2023년 Sound Demixing Challenge에서 우승했습니다. `htdemucs_6s`와 동일한 6개 스템(vocals/drums/bass/guitar/piano/other)에 보너스로 `*_instrumental.wav`를 추가로 생성합니다.
 
+**Stem Fission** ([facebookresearch/stem-fission](https://github.com/facebookresearch/stem-fission))은 Meta의 4스템(vocals/drums/bass/other) 모델이며 두 가지 크기로 제공됩니다. 가중치는 이미지에 포함되지 않고 처음 쓸 때 `demucs_cache` 볼륨에 내려받으므로 첫 작업은 더 오래 걸립니다.
+
+| 모델 | 다운로드 | VRAM (공식 수치) | 비고 |
+|------|----------|------|------|
+| **Stem Fission Small** | 1.8 GB | 4 GB | 개발진 설명 기준 Large보다 약 40배 빠름 |
+| **Stem Fission Large** | 4.1 GB | 7 GB | 최고 품질, 느림, GPU 권장 |
+
+`STEM_FISSION_QUALITY`(기본 `medium`, `high`, `highest`)로 속도와 품질을 조절합니다. Large 기준 `high`는 `medium`의 약 3배, `highest`는 약 6배의 연산이 필요합니다.
+
 ## 복원 모델
 
 분리와 복원을 동시에 수행하는 완성된 단일 모델은 아직 없습니다 — 이 앱은 2단계 파이프라인으로 동작합니다: 분리 모델이 스템을 나누고, (활성화 시) 복원 모델이 스템별로 주파수 디테일을 되살립니다.
@@ -124,6 +133,7 @@ docker compose -f docker-compose.cpu.yml up --build
 - **FastAPI** - API 구축을 위한 현대적인 웹 프레임워크
 - **Demucs** - Meta의 최첨단 음악 소스 분리 AI 모델
 - **BS-Roformer** - Demucs보다 높은 SDR을 제공하는 대안 분리 모델
+- **Stem Fission** - Meta의 4스템 분리 모델 (Small / Large)
 - **Apollo** - 손실/압축 음악을 위한 band-sequence 복원 모델
 - **AudioSR** - 범용 any→48kHz 오디오 초고해상도 모델
 - **FlashSR** - Single-step distillation 기반 any→48kHz 오디오 초고해상도 모델
@@ -152,7 +162,7 @@ docker compose -f docker-compose.cpu.yml up --build
 web_audio_splitter/
 ├── backend/
 │   ├── main.py              # FastAPI 애플리케이션 진입점 (파이프라인 + 엔드포인트)
-│   ├── separate.py          # 분리 디스패치 (Demucs 계열 / BS-Roformer)
+│   ├── separate.py          # 분리 디스패치 (Demucs 계열 / BS-Roformer / Stem Fission)
 │   ├── restore.py           # 복원 디스패치 (Apollo / AudioSR / FlashSR)
 │   ├── apollo_infer.py      # 독립 실행형 Apollo 추론 래퍼 (청크 처리, CPU/GPU)
 │   ├── flashsr_infer.py     # 독립 실행형 FlashSR 추론 래퍼 (청크 처리, CPU/GPU)
@@ -243,7 +253,7 @@ GPU 가속을 활성화하려면:
 
 **문제: 백엔드 빌드가 체크포인트를 받다가 `Read timed out` / `Max retries exceeded`로 실패함 (예: `hf_hub_download(... 'FlashSR_weights' ...)`)**
 - 원인: Hugging Face CDN과의 연결이 느리거나 중간에 멈추는 경우입니다. 빌드는 한 번의 읽기에 120초까지 기다리고(`HF_HUB_DOWNLOAD_TIMEOUT`), 체크포인트마다 받은 부분부터 이어서 최대 5번 다시 시도하므로 빌드를 다시 실행하면 대개 넘어갑니다. 이미 끝난 단계는 캐시에 남습니다.
-- 그래도 FlashSR 파일을 받지 못하면 `.env`에 `PREFETCH_FLASHSR=false`를 넣고(또는 `--build-arg PREFETCH_FLASHSR=false`) 빌드하세요. FlashSR은 선택 기능이라 처음 쓸 때 파일을 내려받습니다.
+- FlashSR 파일(약 3GB)은 기본적으로 이미지에 포함되지 않으며 처음 쓸 때 내려받습니다. 오프라인 서버 등에서 이미지에 포함하려면 `.env`에 `PREFETCH_FLASHSR=true`를 넣고(또는 `--build-arg PREFETCH_FLASHSR=true`) 빌드하세요.
 
 **문제: 복원 단계가 몇 분간 멈춰 있다가 Hugging Face 401/429 또는 "cannot find the requested files in the local cache" 오류로 실패함**
 - 원인: `/root/.cache`에 마운트되는 `demucs_cache` Docker 볼륨(Apollo/AudioSR/FlashSR/BS-Roformer의 다운로드된 체크포인트 저장)은 **named volume**입니다 — Docker는 볼륨이 처음 생성될 때만 이미지 내용으로 초기화합니다. 새 모델이 이미지에 추가되기 전에 이 볼륨이 이미 존재했다면(예: 한 번 빌드한 뒤 새 모델이 추가된 최신 버전을 받은 경우), 컨테이너는 새 이미지에 미리 준비된 캐시 대신 기존의 불완전한 볼륨을 계속 사용하게 되어, 느리거나 rate-limit에 걸리는 런타임 다운로드로 넘어가게 됩니다.
@@ -292,6 +302,7 @@ npm run dev
 | `BACKEND_BIND` | `127.0.0.1` | 백엔드 포트 8000의 호스트 주소 (UI는 프론트엔드의 `/api` 프록시를 거침) |
 | `FRONTEND_MODE` | `prod` | 로컬 빌드 시 프론트엔드 단계: `prod` = nginx + 정적 빌드, `dev` = Vite 개발 서버 |
 | `DEMUCS_SHIFTS` | `0` | 분리 품질을 위한 랜덤 시프트 횟수 |
+| `STEM_FISSION_QUALITY` | `medium` | Stem Fission 품질/속도: `medium`, `high`, `highest` |
 | `AUDIOSR_DDIM_STEPS` | `50` | AudioSR 샘플링 스텝 수 (높을수록 느리지만 대체로 품질이 좋음) |
 | `AUDIOSR_GUIDANCE_SCALE` | `3.5` | AudioSR guidance scale |
 | `AUDIOSR_MODEL_NAME` | `basic` | AudioSR 모델 종류: `basic`(음악/범용) 또는 `speech` |
@@ -344,6 +355,7 @@ npm run dev
 ### 오픈소스 라이브러리
 - [Meta Demucs](https://github.com/facebookresearch/demucs) - 음악 소스 분리 AI 모델
 - [BS-Roformer](https://github.com/openmirlab/bs-roformer-infer) - 더 높은 SDR을 제공하는 대안 분리 모델
+- [Stem Fission](https://github.com/facebookresearch/stem-fission) - Meta의 4스템 분리 모델
 - [Apollo](https://github.com/JusperLee/Apollo) - Band-sequence 오디오 복원 모델
 - [AudioSR](https://github.com/haoheliu/versatile_audio_super_resolution) - 범용 오디오 초고해상도 모델
 - [FlashSR](https://github.com/jakeoneijk/FlashSR_Inference) - Single-step distillation 기반 오디오 초고해상도 모델 (라이선스 미명시 — 위 참고 사항 확인)
@@ -356,7 +368,7 @@ npm run dev
 
 ## 라이선스
 이 프로젝트는 교육 및 개인 용도입니다. 기반 기술의 라이선스를 존중해주세요:
-- Demucs와 BS-Roformer(`bs-roformer-infer`)는 MIT 라이선스로 배포됩니다
+- Demucs, BS-Roformer(`bs-roformer-infer`), Stem Fission(코드와 가중치)은 MIT 라이선스로 배포됩니다
 - FlashSR은 **라이선스가 명시되어 있지 않습니다** — 실험 이상의 용도로 사용하기 전에 직접 사용 가능 여부를 확인하세요
 - 분리된 오디오의 상업적 사용은 원본 저작권 보유자의 허가가 필요할 수 있습니다
 - pedalboard는 GPLv3입니다(GPL 라이선스인 Rubber Band 라이브러리를 포함). 이 프로젝트를 배포하기 전에 참고하세요

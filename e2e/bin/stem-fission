@@ -1,0 +1,22 @@
+#!/bin/sh
+# Test stand-in for the stem-fission CLI (see ./demucs): `stem-fission FILE
+# --model M --quality Q --output-dir OUT` writes OUT/<file stem>/<stem>.wav for
+# the four stems. Honours the same fake-sep-delay / fake-sep-fail files.
+out=separated; file=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --output-dir) out=$2; shift 2;;
+    --model|--quality) shift 2;;
+    *) file=$1; shift;;
+  esac
+done
+delay=$(cat fake-sep-delay 2>/dev/null || echo 2)
+sleep "$delay"
+if [ -f fake-sep-fail ]; then
+  echo "RuntimeError: separation failed (fake-sep-fail)" >&2
+  exit 1
+fi
+base=$(basename "$file"); dest="$out/${base%.*}"; mkdir -p "$dest"
+for s in vocals drums bass other; do
+  ffmpeg -nostdin -y -loglevel error -i "$file" -ac 2 -ar 44100 -af "volume=0.5" -c:a pcm_s16le "$dest/$s.wav" || exit 1
+done

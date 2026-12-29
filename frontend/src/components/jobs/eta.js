@@ -24,6 +24,9 @@ const SEPARATION = {
   mdx_extra_q: 0.2,
   SIG: 0.1,
   bs_roformer: 0.25,
+  // Not measured yet: rough guesses until calibrated from finished jobs.
+  stem_fission_small: 0.1,
+  stem_fission_large: 1,
 };
 // Restoration, per stem, seconds of work per second of audio.
 const RESTORATION = { apollo: 0.15, audiosr: 1.5, flashsr: 0.04 };
