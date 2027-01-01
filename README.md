@@ -27,6 +27,7 @@ A web application to separate audio files into individual tracks (Vocals, Drums,
 - **BPM Sync:** Warped clips follow the project tempo. Changing the BPM time-stretches them server-side (Rubber Band, pitch preserved) and caches the result; until a render arrives the clip plays sped up/down so the change is heard immediately.
 - **Phone, tablet and desktop:** Every screen works on a phone — compact rows, a fixed bottom transport/CTA bar, bottom sheets, ≥44 px touch targets, pinch-zoom, and long-press to drag clips (a swipe scrolls). Layout follows the device, not just the width: a landscape phone keeps the phone layout (except on the Split home, where the form goes side by side as on a tablet, with its button inline rather than in a bottom bar that would take about a fifth of the short screen), an iPad in landscape gets the tablet layout, and any touch screen (touch laptops, iPads with a trackpad) gets finger-sized targets. Playback is heard with the iPhone's silent switch on and pauses cleanly after a call or Siri; content clears the notch in landscape; Safari trackpad pinch zooms waveforms; keyboard shortcuts work with a Hangul layout active.
 - **Resumable uploads:** files go up in chunks, so an upload cut off by a locked screen or a dropped connection resumes where it stopped (by itself, or with Retry), the screen is kept awake while uploading, and files over the server's limit (`GET /limits`) are refused before they're sent.
+- **Installable app (PWA):** Install it from the browser to get an icon and its own window; the app screen opens even while the server is unreachable (splitting and your files still need the server). Needs HTTPS or `localhost`, see [Install as an App](#5-install-as-an-app-optional).
 - **GPU Support:** Optional NVIDIA GPU acceleration via Docker.
 
 ## Quick Start
@@ -85,6 +86,14 @@ docker compose -f docker-compose.cpu.yml up --build
 ### 4. Access the UI
 - **Frontend:** [http://localhost:3000](http://localhost:3000), or `http://<server-LAN-IP>:3000` from another device on the LAN
 - **Backend API:** [http://localhost:8000](http://localhost:8000) (this machine only)
+
+### 5. Install as an App (optional)
+- **Chrome / Edge (desktop):** click **Install** in the header, or the install icon in the address bar.
+- **Android (Chrome):** menu → **Install app** / **Add to Home screen**.
+- **iPhone / iPad (Safari):** Share → **Add to Home Screen**.
+- **Mac (Safari):** File → **Add to Dock**.
+
+Browsers allow a full install only over HTTPS or on `http://localhost:3000`. At `http://<server-LAN-IP>:3000` you get a plain shortcut at most, without the offline app screen. To install on other devices, put HTTPS with a trusted certificate in front of port 3000 (for example Tailscale Serve, Cloudflare Tunnel or Caddy). Serve it at the root of a host name, not under a sub-path. The app has no login, so restrict who can reach an address that is open to the internet.
 
 ## How to Use
 1. **Split:** On the **Split** page, drop audio files (or paste a YouTube URL), pick a model (BS-Roformer for the best quality, htdemucs for speed) and optionally **Restore**. Jobs queue on the right with live progress; open one to follow it.

@@ -9,6 +9,10 @@
          browsers that ask for /favicon.ico regardless) -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- installable app; credentials so the manifest loads behind a login proxy -->
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Splitter" />
     <link rel="preload" href="/fonts/exo2.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/anta.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Hangul body text (300): without it Korean names flash in a system face first -->

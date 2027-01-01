@@ -38,6 +38,8 @@ export default defineConfig({
     ? [['github'], ['html', { open: 'never' }], ['list']]
     : [['list'], ['html', { open: 'never' }]],
   use: {
+    // A service worker would hide requests from page.route; pwa.spec.mjs allows it.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
