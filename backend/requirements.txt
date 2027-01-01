@@ -18,6 +18,11 @@ stem-fission @ https://github.com/facebookresearch/stem-fission/archive/68b464ec
 # --- Recovery stage (frequency restoration) ---
 # AudioSR: used via its Python API from backend/audiosr_infer.py (subprocess)
 audiosr==0.0.7
+# FlashSR (backend/flashsr_infer.py) imports librosa.display, and the librosa
+# 0.9.2 that audiosr pins needs matplotlib.cm.get_cmap there: gone in 3.9.
+# Pinned here so that installing FlashSR (Dockerfile) doesn't pull the newest
+# one, which also raises numpy past audiosr's <=1.23.5.
+matplotlib==3.8.4
 # Apollo (backend/apollo_infer.py) is vendored from its GitHub repo at
 # Docker build time (see backend/Dockerfile) rather than pip-installed, since
 # it isn't published as a package (look2hear/ ships inside the Apollo repo
