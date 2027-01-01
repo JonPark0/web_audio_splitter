@@ -163,6 +163,10 @@ RUN pip install --no-cache-dir -r requirements-app.txt
 # the torch/deps/vendor/model layers above cached.
 COPY . .
 
+# Recovery models only load in a subprocess when a job asks for one, so a
+# dependency bump that breaks FlashSR's imports would otherwise surface there.
+RUN python -c "import flashsr_infer"
+
 # Apply pending DB migrations, then serve. compose starts this only once the
 # db service reports healthy (see docker-compose.*.yml).
 CMD ["sh", "-c", "alembic upgrade head && exec uvicorn main:app --host 0.0.0.0 --port 8000"]

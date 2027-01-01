@@ -2,6 +2,8 @@ import React from 'react';
 import { href, SECTIONS } from '../../router';
 import { useInFlight } from '../jobs/jobsStore';
 import JobsBadge from './JobsBadge';
+import TextButton from '../TextButton';
+import { useInstall } from '../../pwa';
 
 const LABELS = { split: 'Split', library: 'Library', arrange: 'Arrange' };
 const REPO_URL = 'https://github.com/JonPark0/web_audio_splitter';
@@ -18,11 +20,12 @@ export function rememberRoute(route) {
 
 /**
  * One sticky 48px row on every size: wordmark, jobs badge, sections, and
- * (from 640px) Info / GitHub. On phones the badge takes the wordmark's place
+ * (from 640px) Install (while the browser offers it) / Info / GitHub. On phones the badge takes the wordmark's place
  * so the row never wraps.
  */
 export default function Header({ route }) {
   const inFlight = useInFlight();
+  const install = useInstall();
   return (
     <header className="sticky top-0 z-30 h-12 border-b border-line bg-paper">
       <div className="px-safe mx-auto flex h-full w-full max-w-[1920px] items-center gap-4 sm:gap-6">
@@ -58,6 +61,7 @@ export default function Header({ route }) {
           })}
         </nav>
         <div className="hidden shrink-0 items-center gap-4 text-caption sm:flex">
+          {install && <TextButton onClick={install}>Install</TextButton>}
           <a href={`${REPO_URL}#readme`} target="_blank" rel="noreferrer" data-label="Info" className="link">
             Info
           </a>
